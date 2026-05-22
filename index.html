@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0a0a0c">
+<title>2026 Tesla Model 3 — Paint Protection Panel Selector</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --panel-bg: #ffffff;
+    --ink: #1d1d1f;
+    --muted: #6e6e73;
+    --line: #d2d2d7;
+    --accent: #e31937;
+    --accent-soft: #ffe4e8;
+    --body: #d8d9de;
+    --body-stroke: #2d2d33;
+    --glass: #b8c5d1;
+    --tire: #1a1a1d;
+    --rim: #8a8d94;
+    --select: #00b8d9;
+    --select-stroke: #006d8a;
+    --hover: #f0a0b0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+  header { padding: 14px 18px 10px; background: #0a0a0c; color: #fff; }
+  header h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  header p { margin: 3px 0 0; font-size: 12px; color: #a1a1a6; }
+  .tabs { display: flex; gap: 6px; padding: 10px 12px; background: #0a0a0c;
+    border-top: 1px solid #1c1c1f; overflow-x: auto; }
+  .tabs button { flex: 1; min-width: 70px; padding: 9px 10px; border: 1px solid #2c2c30;
+    background: #18181b; color: #d1d1d6; font-size: 13px; font-weight: 500;
+    border-radius: 8px; cursor: pointer; transition: all .15s; }
+  .tabs button[aria-pressed="true"] { background: #fff; color: #0a0a0c; border-color: #fff; }
+  main { display: grid; grid-template-columns: 1fr; gap: 0; }
+  @media (min-width: 900px) {
+    main { grid-template-columns: 1fr 340px; }
+  }
+  .stage { position: relative; background: var(--panel-bg); padding: 8px;
+    min-height: 280px; display: flex; align-items: center; justify-content: center; }
+  .stage svg { width: 100%; height: auto; max-height: 60vh; display: block;
+    touch-action: manipulation; }
+  .stage svg[hidden] { display: none; }
+  .panel { fill: var(--body); stroke: var(--body-stroke); stroke-width: 1.4;
+    stroke-linejoin: round; cursor: pointer; transition: fill .12s; }
+  .panel:hover { fill: var(--hover); }
+  .panel.selected { fill: var(--select); stroke: var(--select-stroke); stroke-width: 1.8; }
+  .nopick { pointer-events: none; }
+  .glass { fill: var(--glass); stroke: var(--body-stroke); stroke-width: 1.2;
+    stroke-linejoin: round; pointer-events: none; }
+  .tire { fill: var(--tire); pointer-events: none; }
+  .rim { fill: var(--rim); pointer-events: none; }
+  .trim { fill: #2a2a2e; pointer-events: none; }
+  .light { fill: #f6f1c8; stroke: #2d2d33; stroke-width: 1; pointer-events: none; }
+  .taillight { fill: #c4262e; stroke: #2d2d33; stroke-width: 1; pointer-events: none; }
+  .lightbar { fill: #2a2a2e; pointer-events: none; }
+  .shadow { fill: rgba(0,0,0,.08); pointer-events: none; }
+  .ghost { fill: none; stroke: #aaa; stroke-width: .8; stroke-dasharray: 3 3;
+    pointer-events: none; }
+  .lbl { font: 10px/1 -apple-system, sans-serif; fill: #555; pointer-events: none;
+    text-anchor: middle; }
+  .badge { font: 600 11px/1 -apple-system, sans-serif; fill: #fff;
+    pointer-events: none; text-anchor: middle; }
+
+  aside { background: var(--panel-bg); border-top: 1px solid var(--line);
+    padding: 12px 14px 90px; }
+  @media (min-width: 900px) {
+    aside { border-top: none; border-left: 1px solid var(--line);
+      padding: 14px 16px 16px; max-height: calc(100vh - 110px); overflow-y: auto; }
+  }
+  .panel-summary h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between; }
+  .count { background: var(--accent); color: #fff; font-size: 12px;
+    padding: 2px 9px; border-radius: 999px; font-weight: 600; }
+  .count.zero { background: #c7c7cc; color: #fff; }
+  ul.sel-list { list-style: none; margin: 0 0 12px; padding: 0;
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    background: #fafafa; }
+  ul.sel-list li { display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px; font-size: 13px; border-bottom: 1px solid var(--line); }
+  ul.sel-list li:last-child { border-bottom: none; }
+  ul.sel-list li .x { color: var(--muted); cursor: pointer; padding: 4px 8px;
+    font-size: 16px; line-height: 1; border-radius: 6px; }
+  ul.sel-list li .x:hover { background: #efeff2; color: var(--accent); }
+  .empty { padding: 18px 12px; text-align: center; color: var(--muted); font-size: 13px; }
+
+  h3 { margin: 14px 0 6px; font-size: 12px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .04em; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .presets button { padding: 10px 8px; border: 1px solid var(--line);
+    background: #fff; border-radius: 9px; font-size: 12px; font-weight: 500;
+    cursor: pointer; color: var(--ink); text-align: left; }
+  .presets button strong { display: block; font-size: 12.5px; margin-bottom: 2px; }
+  .presets button small { color: var(--muted); font-size: 10.5px; font-weight: 400; }
+  .presets button:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+  .actions { display: flex; gap: 6px; margin-top: 12px; }
+  .actions button { flex: 1; padding: 10px; border-radius: 9px;
+    border: 1px solid var(--line); background: #fff; font-size: 12.5px;
+    font-weight: 500; cursor: pointer; color: var(--ink); }
+  .actions button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .actions button:active { transform: scale(.97); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #0a0a0c; color: #fff; padding: 10px 18px; border-radius: 999px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s;
+    z-index: 50; }
+  .toast.show { opacity: 1; }
+
+  .legend { display: flex; gap: 12px; font-size: 11px; color: var(--muted);
+    margin-top: 6px; padding: 0 4px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block;
+    border: 1px solid var(--body-stroke); }
+  .legend i.s { background: var(--select); border-color: var(--select-stroke); }
+  .legend i.u { background: var(--body); }
+
+  @media print {
+    header, .tabs, .actions, .presets, h3, .toast { display: none !important; }
+    body { background: #fff; }
+    aside { border: none; padding: 0; max-height: none; overflow: visible; }
+    main { display: block; }
+    .stage { page-break-after: always; }
+    .stage svg[hidden] { display: block !important; }
+    .panel:not(.selected) { opacity: .35; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>2026 Tesla Model 3 — Paint Protection Selector</h1>
+  <p>Tap any body panel to mark it for PPF. Switch angles to reach every panel.</p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Vehicle view">
+  <button data-view="side" aria-pressed="true">Side</button>
+  <button data-view="front" aria-pressed="false">Front</button>
+  <button data-view="rear" aria-pressed="false">Rear</button>
+  <button data-view="top" aria-pressed="false">Top</button>
+</nav>
+
+<main>
+  <section class="stage">
+
+    <!-- ====================== SIDE VIEW ====================== -->
+    <svg id="view-side" viewBox="0 0 1200 480" xmlns="http://www.w3.org/2000/svg" aria-label="Side view">
+      <!-- ground shadow -->
+      <ellipse class="shadow" cx="600" cy="430" rx="540" ry="10"/>
+
+      <!-- ROCKER PANEL (side skirt, left) -->
+      <path class="panel" data-panel="rocker-l"
+        d="M 230,360 L 970,360 L 970,395 L 230,395 Z"/>
+
+      <!-- FRONT BUMPER (side) -->
+      <path class="panel" data-panel="front-bumper"
+        d="M 95,330
+           C 70,322 60,300 70,275
+           C 80,255 110,238 145,232
+           L 178,232
+           L 200,260
+           L 195,310
+           L 230,320
+           L 230,360
+           L 175,360
+           C 165,355 155,348 145,340
+           L 100,335 Z"/>
+
+      <!-- FRONT FENDER (left) -->
+      <path class="panel" data-panel="fender-fl"
+        d="M 178,232
+           L 235,210
+           L 320,195
+           L 360,200
+           L 360,360
+           L 305,360
+           C 295,318 270,290 235,283
+           C 200,277 180,300 178,335
+           L 195,310
+           L 200,260 Z"/>
+
+      <!-- FRONT DOOR (left) -->
+      <path class="panel" data-panel="door-fl"
+        d="M 360,200
+           L 360,360
+           L 600,360
+           L 600,210
+           L 565,180
+           L 460,168
+           L 405,178 Z"/>
+
+      <!-- REAR DOOR (left) -->
+      <path class="panel" data-panel="door-rl"
+        d="M 600,210
+           L 600,360
+           L 810,360
+           L 810,205
+           L 780,170
+           L 695,158
+           L 630,170 Z"/>
+
+      <!-- REAR QUARTER PANEL (left) -->
+      <path class="panel" data-panel="quarter-rl"
+        d="M 810,205
+           L 810,360
+           L 870,360
+           C 880,318 905,290 940,283
+           C 975,277 1000,300 1000,335
+           L 1000,360
+           L 1050,360
+           L 1058,330
+           L 1075,260
+           L 1050,225
+           L 980,200
+           L 900,188
+           L 850,190 Z"/>
+
+      <!-- REAR BUMPER (side) -->
+      <path class="panel" data-panel="rear-bumper"
+        d="M 1050,360
+           L 1100,355
+           C 1130,340 1145,310 1140,280
+           C 1135,255 1120,240 1095,232
+           L 1075,260
+           L 1058,330 Z"/>
+
+      <!-- HOOD (visible top line from side) -->
+      <path class="panel" data-panel="hood"
+        d="M 178,232
+           L 235,210
+           L 320,195
+           L 360,200
+           L 360,170
+           L 320,180
+           L 235,195
+           L 195,215
+           L 175,225 Z"/>
+
+      <!-- ROOF -->
+      <path class="panel" data-panel="roof"
+        d="M 405,178
+           L 460,168
+           L 565,180
+           L 600,210
+           L 600,195
+           L 565,165
+           L 460,150
+           L 405,162 Z"/>
+
+      <!-- (Same area continues to rear over roof) -->
+      <path class="panel" data-panel="roof"
+        d="M 600,195
+           L 600,210
+           L 630,170
+           L 695,158
+           L 780,170
+           L 810,205
+           L 810,190
+           L 780,155
+           L 695,142
+           L 630,154 Z"/>
+
+      <!-- TRUNK / DECKLID -->
+      <path class="panel" data-panel="trunk"
+        d="M 810,205
+           L 810,190
+           L 850,178
+           L 900,176
+           L 980,188
+           L 1050,213
+           L 1058,225
+           L 980,200
+           L 900,188
+           L 850,190 Z"/>
+
+      <!-- A-PILLAR -->
+      <path class="panel" data-panel="a-pillar"
+        d="M 360,200 L 405,178 L 405,162 L 365,182 L 360,200 Z"/>
+
+      <!-- B-PILLAR -->
+      <path class="panel" data-panel="b-pillar"
+        d="M 600,210 L 600,195 L 612,193 L 612,210 Z"/>
+
+      <!-- C-PILLAR -->
+      <path class="panel" data-panel="c-pillar"
+        d="M 810,205 L 810,190 L 822,200 L 820,210 Z"/>
+
+      <!-- MIRROR -->
+      <path class="panel" data-panel="mirror-l"
+        d="M 370,196 L 395,188 L 405,200 L 395,210 L 372,206 Z"/>
+
+      <!-- DOOR HANDLE CUPS -->
+      <rect class="panel" data-panel="cup-fl" x="475" y="252" width="55" height="14" rx="4"/>
+      <rect class="panel" data-panel="cup-rl" x="700" y="252" width="55" height="14" rx="4"/>
+
+      <!-- ===== Decorative non-clickable layers ===== -->
+      <!-- glass -->
+      <path class="glass" d="M 405,162 L 460,150 L 565,165 L 595,193 L 612,193 L 630,154 L 695,142 L 780,155 L 808,190 L 600,193 Z"/>
+      <!-- door cut line (front door) decorative already -->
+      <!-- wheel arches: tires/rims -->
+      <circle class="tire" cx="240" cy="370" r="62"/>
+      <circle class="rim" cx="240" cy="370" r="38"/>
+      <circle class="tire" cx="240" cy="370" r="6"/>
+      <g transform="translate(240,370)">
+        <path class="trim" d="M 0,-34 L 6,-10 L -6,-10 Z"/>
+        <path class="trim" d="M 0,34 L 6,10 L -6,10 Z"/>
+        <path class="trim" d="M -34,0 L -10,-6 L -10,6 Z"/>
+        <path class="trim" d="M 34,0 L 10,-6 L 10,6 Z"/>
+        <path class="trim" d="M 24,-24 L 8,-14 L 14,-8 Z"/>
+        <path class="trim" d="M -24,24 L -8,14 L -14,8 Z"/>
+        <path class="trim" d="M 24,24 L 8,14 L 14,8 Z"/>
+        <path class="trim" d="M -24,-24 L -8,-14 L -14,-8 Z"/>
+      </g>
+      <circle class="tire" cx="945" cy="370" r="62"/>
+      <circle class="rim" cx="945" cy="370" r="38"/>
+      <circle class="tire" cx="945" cy="370" r="6"/>
+      <g transform="translate(945,370)">
+        <path class="trim" d="M 0,-34 L 6,-10 L -6,-10 Z"/>
+        <path class="trim" d="M 0,34 L 6,10 L -6,10 Z"/>
+        <path class="trim" d="M -34,0 L -10,-6 L -10,6 Z"/>
+        <path class="trim" d="M 34,0 L 10,-6 L 10,6 Z"/>
+        <path class="trim" d="M 24,-24 L 8,-14 L 14,-8 Z"/>
+        <path class="trim" d="M -24,24 L -8,14 L -14,8 Z"/>
+        <path class="trim" d="M 24,24 L 8,14 L 14,8 Z"/>
+        <path class="trim" d="M -24,-24 L -8,-14 L -14,-8 Z"/>
+      </g>
+      <!-- headlight wraparound (left = front in side view) -->
+      <path class="light" d="M 90,260 Q 75,258 78,275 L 130,270 L 128,260 Z"/>
+      <!-- taillight -->
+      <path class="taillight" d="M 1100,255 Q 1132,260 1130,275 L 1085,270 L 1088,258 Z"/>
+      <!-- Tesla T -->
+      <path class="trim" d="M 60,290 l 8,0 m -4,0 l 0,8" stroke="#2a2a2e" stroke-width="2" fill="none"/>
+    </svg>
+
+    <!-- ====================== FRONT VIEW ====================== -->
+    <svg id="view-front" viewBox="0 0 800 520" hidden xmlns="http://www.w3.org/2000/svg" aria-label="Front view">
+      <ellipse class="shadow" cx="400" cy="475" rx="320" ry="9"/>
+
+      <!-- ROOF (visible thin strip top) -->
+      <path class="panel" data-panel="roof"
+        d="M 270,80 L 530,80 L 545,100 L 255,100 Z"/>
+
+      <!-- WINDSHIELD GLASS (decorative, sits behind a-pillars) -->
+      <path class="glass" d="M 270,100 L 530,100 L 555,180 L 245,180 Z"/>
+
+      <!-- A-PILLAR LEFT -->
+      <path class="panel" data-panel="a-pillar"
+        d="M 270,80 L 255,100 L 245,180 L 270,180 L 285,100 Z"/>
+      <!-- A-PILLAR RIGHT -->
+      <path class="panel" data-panel="a-pillar"
+        d="M 530,80 L 545,100 L 555,180 L 530,180 L 515,100 Z"/>
+
+      <!-- HOOD -->
+      <path class="panel" data-panel="hood"
+        d="M 240,180 L 560,180 L 590,240 L 210,240 Z"/>
+
+      <!-- MIRROR LEFT -->
+      <path class="panel" data-panel="mirror-l"
+        d="M 195,200 L 230,190 L 240,215 L 215,228 Z"/>
+      <!-- MIRROR RIGHT -->
+      <path class="panel" data-panel="mirror-r"
+        d="M 605,200 L 570,190 L 560,215 L 585,228 Z"/>
+
+      <!-- FENDER LEFT -->
+      <path class="panel" data-panel="fender-fl"
+        d="M 210,240 L 165,310 L 165,345 L 200,345 L 220,310 L 240,260 Z"/>
+      <!-- FENDER RIGHT -->
+      <path class="panel" data-panel="fender-fr"
+        d="M 590,240 L 635,310 L 635,345 L 600,345 L 580,310 L 560,260 Z"/>
+
+      <!-- FRONT BUMPER (full width, lower) -->
+      <path class="panel" data-panel="front-bumper"
+        d="M 210,240 L 590,240 L 635,310 L 635,420
+           C 635,440 615,455 590,455
+           L 210,455
+           C 185,455 165,440 165,420
+           L 165,310 Z
+           M 220,310 L 240,260 L 560,260 L 580,310 Z"
+        fill-rule="evenodd"/>
+
+      <!-- HEADLIGHTS (decorative on bumper, but selectable as their own item) -->
+      <path class="panel" data-panel="headlight-l"
+        d="M 200,290 Q 175,295 175,315 L 240,318 L 245,295 Z"/>
+      <path class="panel" data-panel="headlight-r"
+        d="M 600,290 Q 625,295 625,315 L 560,318 L 555,295 Z"/>
+
+      <!-- Decorative slim LED bar across front (Highland) -->
+      <path class="lightbar" d="M 230,335 L 570,335 L 568,343 L 232,343 Z"/>
+
+      <!-- Wheels visible -->
+      <ellipse class="tire" cx="160" cy="440" rx="32" ry="40"/>
+      <ellipse class="rim" cx="162" cy="440" rx="18" ry="26"/>
+      <ellipse class="tire" cx="640" cy="440" rx="32" ry="40"/>
+      <ellipse class="rim" cx="638" cy="440" rx="18" ry="26"/>
+
+      <!-- Tesla T on hood -->
+      <g transform="translate(400,215)">
+        <rect class="trim" x="-10" y="-3" width="20" height="2.5"/>
+        <rect class="trim" x="-1.25" y="-3" width="2.5" height="14"/>
+      </g>
+    </svg>
+
+    <!-- ====================== REAR VIEW ====================== -->
+    <svg id="view-rear" viewBox="0 0 800 520" hidden xmlns="http://www.w3.org/2000/svg" aria-label="Rear view">
+      <ellipse class="shadow" cx="400" cy="475" rx="320" ry="9"/>
+
+      <!-- ROOF strip -->
+      <path class="panel" data-panel="roof"
+        d="M 280,90 L 520,90 L 535,110 L 265,110 Z"/>
+
+      <!-- REAR GLASS -->
+      <path class="glass" d="M 280,110 L 520,110 L 545,200 L 255,200 Z"/>
+
+      <!-- C-PILLARS -->
+      <path class="panel" data-panel="c-pillar"
+        d="M 280,90 L 265,110 L 255,200 L 285,200 L 295,110 Z"/>
+      <path class="panel" data-panel="c-pillar"
+        d="M 520,90 L 535,110 L 545,200 L 515,200 L 505,110 Z"/>
+
+      <!-- TRUNK LID -->
+      <path class="panel" data-panel="trunk"
+        d="M 255,200 L 545,200 L 580,275 L 220,275 Z"/>
+
+      <!-- REAR QUARTER (left, wraps) -->
+      <path class="panel" data-panel="quarter-rl"
+        d="M 220,275 L 195,330 L 195,360 L 235,360 L 250,330 L 255,300 Z"/>
+      <!-- REAR QUARTER (right) -->
+      <path class="panel" data-panel="quarter-rr"
+        d="M 580,275 L 605,330 L 605,360 L 565,360 L 550,330 L 545,300 Z"/>
+
+      <!-- REAR BUMPER -->
+      <path class="panel" data-panel="rear-bumper"
+        d="M 220,275 L 580,275 L 605,330 L 605,425
+           C 605,445 585,458 560,458
+           L 240,458
+           C 215,458 195,445 195,425
+           L 195,330 Z
+           M 240,330 L 255,300 L 545,300 L 560,330 Z"
+        fill-rule="evenodd"/>
+
+      <!-- Taillight bar (Highland: full-width LED bar) -->
+      <path class="lightbar" d="M 230,240 L 570,240 L 568,250 L 232,250 Z"/>
+      <path class="taillight" d="M 220,238 L 305,238 L 308,260 L 222,260 Z"/>
+      <path class="taillight" d="M 580,238 L 495,238 L 492,260 L 578,260 Z"/>
+
+      <!-- Wheels -->
+      <ellipse class="tire" cx="190" cy="440" rx="32" ry="40"/>
+      <ellipse class="rim" cx="192" cy="440" rx="18" ry="26"/>
+      <ellipse class="tire" cx="610" cy="440" rx="32" ry="40"/>
+      <ellipse class="rim" cx="608" cy="440" rx="18" ry="26"/>
+
+      <!-- Tesla T on trunk -->
+      <g transform="translate(400,335)">
+        <rect class="trim" x="-10" y="-3" width="20" height="2.5"/>
+        <rect class="trim" x="-1.25" y="-3" width="2.5" height="14"/>
+      </g>
+      <!-- 'MODEL 3' lettering hint -->
+      <rect class="trim" x="370" y="395" width="60" height="3" rx="1"/>
+    </svg>
+
+    <!-- ====================== TOP VIEW ====================== -->
+    <svg id="view-top" viewBox="0 0 1200 520" hidden xmlns="http://www.w3.org/2000/svg" aria-label="Top view">
+      <ellipse class="shadow" cx="600" cy="475" rx="500" ry="11"/>
+
+      <!-- FRONT BUMPER (top cap) -->
+      <path class="panel" data-panel="front-bumper"
+        d="M 90,170
+           C 70,180 60,210 65,260
+           L 65,310
+           C 70,330 90,340 110,340
+           L 175,340
+           L 175,170 Z
+           M 175,340
+           L 1025,340
+           L 1025,170
+           L 175,170 Z" fill-rule="evenodd"
+        opacity="0"/>
+      <!-- (above is a trick - we'll keep visible front cap separately) -->
+
+      <!-- FRONT BUMPER visible cap -->
+      <path class="panel" data-panel="front-bumper"
+        d="M 90,170
+           C 70,180 60,210 65,260
+           L 65,310
+           C 70,335 90,345 115,345
+           L 175,345
+           L 175,150
+           L 115,150
+           C 100,152 95,160 90,170 Z"/>
+
+      <!-- HOOD -->
+      <path class="panel" data-panel="hood"
+        d="M 175,150 L 175,345 L 360,345 L 360,150 Z"/>
+
+      <!-- FRONT FENDER LEFT (slim strip top) -->
+      <path class="panel" data-panel="fender-fl"
+        d="M 175,345 L 360,345 L 360,380 L 175,380
+           C 168,378 165,372 165,365 Z"/>
+      <!-- FRONT FENDER RIGHT -->
+      <path class="panel" data-panel="fender-fr"
+        d="M 175,150 L 360,150 L 360,115 L 175,115
+           C 168,117 165,123 165,130 Z"/>
+
+      <!-- WINDSHIELD GLASS -->
+      <path class="glass" d="M 360,150 L 360,345 L 445,345 L 445,150 Z"/>
+
+      <!-- A-PILLAR (slim sides of windshield, two) -->
+      <path class="panel" data-panel="a-pillar"
+        d="M 360,345 L 445,345 L 445,360 L 360,360 Z"/>
+      <path class="panel" data-panel="a-pillar"
+        d="M 360,150 L 445,150 L 445,135 L 360,135 Z"/>
+
+      <!-- ROOF (glass roof - selectable as roof panel) -->
+      <path class="panel" data-panel="roof"
+        d="M 445,135 L 445,360 L 805,360 L 805,135 Z"/>
+
+      <!-- DOOR LEFT (rocker top edge visible on sides under doors omitted to keep clean) -->
+      <path class="panel" data-panel="door-fl"
+        d="M 445,360 L 625,360 L 625,395 L 445,395 Z"/>
+      <path class="panel" data-panel="door-rl"
+        d="M 625,360 L 805,360 L 805,395 L 625,395 Z"/>
+      <path class="panel" data-panel="door-fr"
+        d="M 445,135 L 625,135 L 625,100 L 445,100 Z"/>
+      <path class="panel" data-panel="door-fr"
+        d="M 445,135 L 625,135 L 625,100 L 445,100 Z" opacity="0"/>
+      <path class="panel" data-panel="door-rr"
+        d="M 625,135 L 805,135 L 805,100 L 625,100 Z"/>
+
+      <!-- MIRRORS (stick out) -->
+      <path class="panel" data-panel="mirror-l"
+        d="M 455,395 L 480,395 L 480,415 L 455,415 Z"/>
+      <path class="panel" data-panel="mirror-r"
+        d="M 455,100 L 480,100 L 480,80 L 455,80 Z"/>
+
+      <!-- REAR WINDOW -->
+      <path class="glass" d="M 805,150 L 805,345 L 905,345 L 905,150 Z"/>
+
+      <!-- C-PILLAR (slim) -->
+      <path class="panel" data-panel="c-pillar"
+        d="M 805,345 L 905,345 L 905,360 L 805,360 Z"/>
+      <path class="panel" data-panel="c-pillar"
+        d="M 805,150 L 905,150 L 905,135 L 805,135 Z"/>
+
+      <!-- REAR QUARTER LEFT (top) -->
+      <path class="panel" data-panel="quarter-rl"
+        d="M 805,360 L 905,360 L 905,395 L 805,395 Z"/>
+      <!-- REAR QUARTER RIGHT (top) -->
+      <path class="panel" data-panel="quarter-rr"
+        d="M 805,135 L 905,135 L 905,100 L 805,100 Z"/>
+
+      <!-- TRUNK -->
+      <path class="panel" data-panel="trunk"
+        d="M 905,135 L 905,360 L 1025,360 L 1025,135 Z"/>
+
+      <!-- REAR BUMPER cap -->
+      <path class="panel" data-panel="rear-bumper"
+        d="M 1025,135 L 1025,360 L 1085,360
+           C 1110,358 1130,348 1140,330
+           L 1140,165
+           C 1130,147 1110,137 1085,135 Z"/>
+
+      <!-- ROCKERS along bottom edges of view (very thin) -->
+      <path class="panel" data-panel="rocker-l"
+        d="M 165,395 L 905,395 L 905,405 L 165,405 Z"/>
+      <path class="panel" data-panel="rocker-r"
+        d="M 165,100 L 905,100 L 905,90 L 165,90 Z"/>
+
+      <!-- door handle cups (top view, small) -->
+      <rect class="panel" data-panel="cup-fl" x="510" y="385" width="50" height="6" rx="2"/>
+      <rect class="panel" data-panel="cup-rl" x="690" y="385" width="50" height="6" rx="2"/>
+      <rect class="panel" data-panel="cup-fr" x="510" y="104" width="50" height="6" rx="2"/>
+      <rect class="panel" data-panel="cup-rr" x="690" y="104" width="50" height="6" rx="2"/>
+
+      <!-- Tesla T on hood -->
+      <g transform="translate(267,247)">
+        <rect class="trim" x="-12" y="-2" width="24" height="3"/>
+        <rect class="trim" x="-1.5" y="-2" width="3" height="18"/>
+      </g>
+
+      <!-- Subtle headlight strips at front -->
+      <path class="lightbar" d="M 95,180 L 175,170 L 175,178 L 100,188 Z"/>
+      <path class="lightbar" d="M 95,330 L 175,340 L 175,332 L 100,322 Z"/>
+      <!-- Taillight strip rear -->
+      <path class="lightbar" d="M 1085,150 L 1140,170 L 1140,176 L 1085,158 Z"/>
+      <path class="lightbar" d="M 1085,360 L 1140,340 L 1140,334 L 1085,352 Z"/>
+    </svg>
+
+  </section>
+
+  <aside>
+    <div class="panel-summary">
+      <h2>Selected panels <span id="count" class="count zero">0</span></h2>
+      <ul id="sel-list" class="sel-list">
+        <li class="empty">No panels selected yet. Tap on the car to add.</li>
+      </ul>
+    </div>
+
+    <div class="legend">
+      <span><i class="u"></i> Available</span>
+      <span><i class="s"></i> Selected for PPF</span>
+    </div>
+
+    <h3>Quick PPF packages</h3>
+    <div class="presets">
+      <button data-preset="partial-front">
+        <strong>Partial Front</strong>
+        <small>Bumper · ~24" hood · fenders · mirrors · headlights</small>
+      </button>
+      <button data-preset="full-front">
+        <strong>Full Front</strong>
+        <small>Bumper · full hood · fenders · mirrors · headlights · A-pillars</small>
+      </button>
+      <button data-preset="track-pack">
+        <strong>Track Pack</strong>
+        <small>Full Front + rocker panels + door cups + rear bumper top</small>
+      </button>
+      <button data-preset="full-body">
+        <strong>Full Body</strong>
+        <small>Every painted panel on the car</small>
+      </button>
+    </div>
+
+    <h3>Actions</h3>
+    <div class="actions">
+      <button id="clear-btn">Clear all</button>
+      <button id="copy-btn">Copy list</button>
+      <button id="print-btn" class="primary">Print / PDF</button>
+    </div>
+  </aside>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const PANEL_NAMES = {
+    'hood':           'Hood',
+    'front-bumper':   'Front Bumper',
+    'rear-bumper':    'Rear Bumper',
+    'roof':           'Roof',
+    'trunk':          'Trunk / Decklid',
+    'fender-fl':      'Front Fender (Driver)',
+    'fender-fr':      'Front Fender (Passenger)',
+    'door-fl':        'Front Door (Driver)',
+    'door-fr':        'Front Door (Passenger)',
+    'door-rl':        'Rear Door (Driver)',
+    'door-rr':        'Rear Door (Passenger)',
+    'quarter-rl':     'Rear Quarter Panel (Driver)',
+    'quarter-rr':     'Rear Quarter Panel (Passenger)',
+    'rocker-l':       'Rocker Panel (Driver)',
+    'rocker-r':       'Rocker Panel (Passenger)',
+    'mirror-l':       'Mirror Cap (Driver)',
+    'mirror-r':       'Mirror Cap (Passenger)',
+    'a-pillar':       'A-Pillars',
+    'b-pillar':       'B-Pillars',
+    'c-pillar':       'C-Pillars',
+    'headlight-l':    'Headlight (Driver)',
+    'headlight-r':    'Headlight (Passenger)',
+    'cup-fl':         'Door Cup — Front Driver',
+    'cup-fr':         'Door Cup — Front Passenger',
+    'cup-rl':         'Door Cup — Rear Driver',
+    'cup-rr':         'Door Cup — Rear Passenger',
+  };
+
+  const PRESETS = {
+    'partial-front': ['front-bumper','hood','fender-fl','fender-fr','mirror-l','mirror-r','headlight-l','headlight-r'],
+    'full-front':    ['front-bumper','hood','fender-fl','fender-fr','mirror-l','mirror-r','headlight-l','headlight-r','a-pillar'],
+    'track-pack':    ['front-bumper','hood','fender-fl','fender-fr','mirror-l','mirror-r','headlight-l','headlight-r','a-pillar','rocker-l','rocker-r','cup-fl','cup-fr','cup-rl','cup-rr','rear-bumper'],
+    'full-body':     Object.keys(PANEL_NAMES),
+  };
+
+  const selected = new Set();
+  const STORAGE = 'm3-ppf-v1';
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE) || '[]');
+    saved.forEach(p => PANEL_NAMES[p] && selected.add(p));
+  } catch {}
+
+  const $$ = sel => document.querySelectorAll(sel);
+  const $  = sel => document.querySelector(sel);
+
+  function persist() {
+    try { localStorage.setItem(STORAGE, JSON.stringify([...selected])); } catch {}
+  }
+
+  function paint() {
+    $$('.panel').forEach(el => {
+      const p = el.getAttribute('data-panel');
+      el.classList.toggle('selected', selected.has(p));
+    });
+    const list = $('#sel-list');
+    const count = $('#count');
+    count.textContent = selected.size;
+    count.classList.toggle('zero', selected.size === 0);
+    if (selected.size === 0) {
+      list.innerHTML = '<li class="empty">No panels selected yet. Tap on the car to add.</li>';
+    } else {
+      const arr = [...selected].sort((a,b) => PANEL_NAMES[a].localeCompare(PANEL_NAMES[b]));
+      list.innerHTML = arr.map(p =>
+        `<li><span>${PANEL_NAMES[p]}</span><span class="x" data-rm="${p}" role="button" aria-label="Remove ${PANEL_NAMES[p]}">×</span></li>`
+      ).join('');
+    }
+    persist();
+  }
+
+  function toggle(p) {
+    if (selected.has(p)) selected.delete(p);
+    else selected.add(p);
+    paint();
+  }
+
+  // Click handler (event delegation on each SVG)
+  $$('svg').forEach(svg => {
+    svg.addEventListener('click', e => {
+      const el = e.target.closest('.panel');
+      if (!el) return;
+      const p = el.getAttribute('data-panel');
+      if (!p) return;
+      toggle(p);
+    });
+  });
+
+  // Remove from list
+  $('#sel-list').addEventListener('click', e => {
+    const rm = e.target.closest('[data-rm]');
+    if (!rm) return;
+    selected.delete(rm.getAttribute('data-rm'));
+    paint();
+  });
+
+  // View tabs
+  $$('.tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const v = btn.getAttribute('data-view');
+      $$('.tabs button').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+      $$('.stage svg').forEach(s => {
+        s.toggleAttribute('hidden', s.id !== 'view-' + v);
+      });
+    });
+  });
+
+  // Presets
+  $$('.presets button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const preset = PRESETS[btn.getAttribute('data-preset')];
+      if (!preset) return;
+      preset.forEach(p => selected.add(p));
+      paint();
+      toast('Applied: ' + btn.querySelector('strong').textContent);
+    });
+  });
+
+  // Clear
+  $('#clear-btn').addEventListener('click', () => {
+    if (selected.size === 0) return;
+    if (!confirm('Clear all selected panels?')) return;
+    selected.clear();
+    paint();
+  });
+
+  // Copy
+  $('#copy-btn').addEventListener('click', async () => {
+    if (selected.size === 0) { toast('Nothing to copy'); return; }
+    const arr = [...selected].sort((a,b) => PANEL_NAMES[a].localeCompare(PANEL_NAMES[b]));
+    const text = '2026 Tesla Model 3 — Paint Protection Request\n' +
+                 '─────────────────────────────────────────────\n' +
+                 arr.map((p,i) => `${i+1}. ${PANEL_NAMES[p]}`).join('\n') +
+                 `\n\nTotal panels: ${arr.length}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Copied ' + arr.length + ' panels to clipboard');
+    } catch {
+      // fallback
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('Copied to clipboard'); }
+      catch { toast('Copy failed — please copy manually'); }
+      ta.remove();
+    }
+  });
+
+  // Print
+  $('#print-btn').addEventListener('click', () => {
+    window.print();
+  });
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  paint();
+})();
+</script>
+</body>
+</html>
